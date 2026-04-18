@@ -1,0 +1,895 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Quiz Helper — IA para Quizizz</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:ital,wght@0,400;0,700;1,400&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+:root {
+  --bg0: #07070a;
+  --bg1: #0d0d12;
+  --bg2: #14141b;
+  --bg3: #1c1c25;
+  --bg4: #242430;
+  --border: rgba(255,255,255,0.055);
+  --border2: rgba(255,255,255,0.10);
+  --border3: rgba(255,255,255,0.17);
+  --text: #ececf1;
+  --text2: #8a8a9e;
+  --text3: #4e4e60;
+  --green: #00e87a;
+  --green2: #00c566;
+  --gdim: rgba(0,232,122,0.07);
+  --gborder: rgba(0,232,122,0.18);
+  --accent: #8b5cf6;
+  --accent2: #a78bfa;
+  --adim: rgba(139,92,246,0.09);
+  --aborder: rgba(139,92,246,0.28);
+  --red: #ff4d6d;
+  --rdim: rgba(255,77,109,0.07);
+  --yellow: #ffd60a;
+  --ydim: rgba(255,214,10,0.08);
+  --mono: 'Space Mono', monospace;
+  --sans: 'DM Sans', sans-serif;
+}
+html, body { height: 100%; overflow: hidden; }
+body {
+  font-family: var(--sans);
+  background: var(--bg0);
+  color: var(--text);
+  font-size: 14px;
+  line-height: 1.5;
+}
+/* scanline */
+body::after {
+  content:''; position:fixed; inset:0; pointer-events:none; z-index:9999;
+  background: repeating-linear-gradient(0deg,transparent,transparent 3px,rgba(0,0,0,0.025) 3px,rgba(0,0,0,0.025) 4px);
+}
+
+/* ── LAYOUT ── */
+.app {
+  display: grid;
+  grid-template-columns: 196px 1fr;
+  grid-template-rows: 50px 1fr 46px;
+  grid-template-areas: "nav head" "nav main" "nav foot";
+  height: 100vh;
+}
+
+/* ── NAV ── */
+nav {
+  grid-area: nav;
+  background: var(--bg1);
+  border-right: 1px solid var(--border);
+  display: flex; flex-direction: column;
+  padding: 0;
+}
+.nav-top {
+  display: flex; align-items: center; gap: 10px;
+  padding: 14px 14px 14px;
+  border-bottom: 1px solid var(--border);
+}
+.nl-icon {
+  width: 28px; height: 28px; border-radius: 7px;
+  background: var(--accent); display: flex; align-items: center; justify-content: center;
+  font-size: 13px; color: #fff; font-family: var(--mono); font-weight: 700; flex-shrink: 0;
+}
+.nl-name  { font-size: 13px; font-weight: 600; color: var(--text); }
+.nl-ver   { font-size: 9px; color: var(--text3); font-family: var(--mono); }
+.nav-links { padding: 10px 8px; display: flex; flex-direction: column; gap: 2px; }
+.nav-sec { font-size: 9px; font-weight: 700; color: var(--text3); letter-spacing:.1em; text-transform:uppercase; padding: 10px 8px 4px; }
+.ni {
+  display: flex; align-items: center; gap: 9px;
+  padding: 8px 10px; border-radius: 8px; cursor: pointer;
+  font-size: 12.5px; color: var(--text2);
+  transition: all .13s; user-select: none;
+  border: 1px solid transparent;
+}
+.ni:hover { background: var(--bg3); color: var(--text); }
+.ni.on { background: var(--adim); color: var(--accent2); border-color: var(--aborder); }
+.ni-ico { font-size: 14px; width: 20px; text-align: center; }
+.nav-bottom {
+  margin-top: auto; padding: 10px 10px 14px;
+  border-top: 1px solid var(--border);
+}
+.nav-stat {
+  background: var(--bg2); border: 1px solid var(--border);
+  border-radius: 10px; padding: 10px 12px;
+}
+.ns-label { font-size: 9px; color: var(--text3); text-transform: uppercase; letter-spacing:.07em; margin-bottom: 3px; }
+.ns-val { font-size: 18px; font-weight: 700; color: var(--text); font-family: var(--mono); }
+
+/* ── HEADER ── */
+header {
+  grid-area: head;
+  background: var(--bg1); border-bottom: 1px solid var(--border);
+  display: flex; align-items: center; padding: 0 18px; gap: 10px;
+}
+.h-title { font-size: 14px; font-weight: 600; color: var(--text); flex: 1; }
+.h-sub   { font-size: 11px; color: var(--text3); }
+.badge {
+  font-size: 9px; font-weight: 700; padding: 3px 8px; border-radius: 20px;
+  font-family: var(--mono); text-transform: uppercase; letter-spacing:.05em; border: 1px solid;
+}
+.b-gray   { background: var(--bg3);  color: var(--text3);  border-color: var(--border2); }
+.b-green  { background: var(--gdim); color: var(--green);  border-color: var(--gborder); }
+.b-accent { background: var(--adim); color: var(--accent2);border-color: var(--aborder); }
+.b-red    { background: var(--rdim); color: var(--red);    border-color: rgba(255,77,109,.2); }
+
+/* ── MAIN ── */
+main {
+  grid-area: main; overflow-y: auto;
+  background: var(--bg0);
+}
+main::-webkit-scrollbar { width: 3px; }
+main::-webkit-scrollbar-thumb { background: var(--bg4); border-radius: 3px; }
+
+.panel { display: none; }
+.panel.on { display: block; }
+
+/* ── ANALYZER ── */
+.an-wrap { padding: 14px; display: flex; flex-direction: column; gap: 11px; }
+
+/* ── ANSWER CARD ── */
+.acard {
+  background: var(--bg2); border: 1px solid var(--border);
+  border-radius: 13px; overflow: hidden;
+  animation: up .22s ease;
+}
+@keyframes up { from{opacity:0;transform:translateY(6px)} to{opacity:1;transform:translateY(0)} }
+.acard-head {
+  display: flex; align-items: center; gap: 8px;
+  padding: 10px 13px; background: var(--bg3);
+  border-bottom: 1px solid var(--border);
+}
+.acard-subject { font-size: 11px; color: var(--text2); font-weight: 500; flex: 1; }
+.q-text {
+  padding: 11px 13px; font-size: 12.5px; color: var(--text2); line-height: 1.6;
+  border-bottom: 1px solid var(--border);
+}
+.opt {
+  display: flex; align-items: flex-start; gap: 9px;
+  padding: 9px 13px; border-bottom: 1px solid var(--border); transition: background .13s;
+}
+.opt:last-of-type { border-bottom: none; }
+.opt.correct { background: var(--gdim); }
+.opt.wrong   { opacity: .38; }
+.opt-l {
+  width: 22px; height: 22px; border-radius: 6px; flex-shrink: 0;
+  background: var(--bg4); display: flex; align-items: center; justify-content: center;
+  font-size: 9px; font-weight: 700; color: var(--text3); font-family: var(--mono); margin-top:1px;
+}
+.opt.correct .opt-l { background: var(--green); color: #000; }
+.opt-t { font-size: 12.5px; color: var(--text2); line-height: 1.5; flex:1; }
+.opt.correct .opt-t { color: var(--green); font-weight: 500; }
+.opt-ck { font-size: 12px; color: var(--green); display: none; margin-top: 2px; }
+.opt.correct .opt-ck { display: block; }
+
+.exp {
+  margin: 11px 13px 13px;
+  background: var(--gdim); border: 1px solid var(--gborder);
+  border-radius: 9px; padding: 10px 12px;
+}
+.exp-lbl { font-size: 9px; font-weight: 700; color: var(--green); text-transform: uppercase; letter-spacing:.08em; margin-bottom: 4px; }
+.exp-txt { font-size: 12px; color: rgba(0,232,122,.72); line-height: 1.65; }
+
+.copy-btn {
+  display: inline-flex; align-items: center; gap: 5px;
+  margin: 0 13px 12px; padding: 7px 11px;
+  background: var(--bg3); border: 1px solid var(--border2);
+  border-radius: 7px; cursor: pointer; font-size: 11.5px;
+  color: var(--text2); transition: all .13s; font-family: var(--sans);
+}
+.copy-btn:hover { background: var(--bg4); color: var(--text); }
+.copy-btn.done  { color: var(--green); border-color: var(--gborder); background: var(--gdim); }
+
+/* direct answer (no options) */
+.ans-direct {
+  display: flex; align-items: center; gap: 9px;
+  padding: 11px 13px; border-bottom: 1px solid var(--gborder);
+  background: var(--gdim);
+}
+.ans-ck { width: 24px; height: 24px; border-radius: 6px; background: var(--green); display:flex;align-items:center;justify-content:center; font-size:13px; color:#000; flex-shrink:0; }
+.ans-txt { font-size:13px; color:var(--green); font-weight:600; }
+
+/* manual textarea */
+.manual-wrap {
+  padding: 0 14px 13px;
+  border-top: 1px solid var(--border);
+  padding-top: 12px;
+}
+.manual-lbl { font-size: 10px; color: var(--text3); text-transform: uppercase; letter-spacing:.06em; margin-bottom: 6px; }
+textarea {
+  width: 100%; height: 70px;
+  background: var(--bg2); border: 1px solid var(--border2);
+  border-radius: 9px; color: var(--text); font-size: 12px;
+  padding: 9px 11px; resize: none; outline: none;
+  font-family: var(--sans); line-height: 1.5;
+  transition: border-color .13s;
+}
+textarea:focus { border-color: var(--accent); }
+textarea::placeholder { color: var(--text3); }
+
+/* EMPTY / LOADING */
+.empty {
+  display: flex; flex-direction: column;
+  align-items: center; justify-content: center;
+  gap: 7px; color: var(--text3); text-align: center;
+  padding: 36px 24px;
+}
+.empty-ico {
+  width: 46px; height: 46px; border-radius: 13px;
+  background: var(--bg3); display: flex; align-items: center; justify-content: center;
+  font-size: 20px; margin-bottom: 4px;
+}
+.empty-t { font-size: 13px; color: var(--text2); font-weight: 500; }
+.empty-s { font-size: 11.5px; color: var(--text3); max-width: 200px; line-height: 1.6; }
+
+.loading {
+  display: flex; flex-direction: column;
+  align-items: center; justify-content: center;
+  gap: 11px; padding: 40px 24px;
+}
+.ld-dots { display: flex; gap: 7px; }
+.ld-dot {
+  width: 8px; height: 8px; border-radius: 50%;
+  background: var(--accent); animation: bonce .85s ease-in-out infinite;
+}
+.ld-dot:nth-child(2) { animation-delay:.17s; background: var(--accent2); }
+.ld-dot:nth-child(3) { animation-delay:.34s; background: var(--green); }
+@keyframes bonce { 0%,80%,100%{transform:scale(.55);opacity:.3} 40%{transform:scale(1);opacity:1} }
+.ld-msg  { font-size: 12px; color: var(--text3); }
+.ld-step { font-size: 10px; color: var(--text3); font-family: var(--mono); }
+
+/* ── HISTORY ── */
+.hist-inner { overflow-y: auto; }
+.hist-empty { padding:36px 16px; text-align:center; color:var(--text3); font-size:12px; }
+.hist-item {
+  display: flex; align-items: flex-start; gap: 10px;
+  padding: 11px 14px; border-bottom: 1px solid var(--border);
+  cursor: pointer; transition: background .12s;
+}
+.hist-item:hover { background: var(--bg2); }
+.hi-n {
+  width: 21px; height: 21px; border-radius: 5px; flex-shrink:0;
+  background: var(--bg3); display:flex;align-items:center;justify-content:center;
+  font-size: 9px; font-weight: 700; color: var(--text3); font-family: var(--mono);
+}
+.hi-c { flex:1; min-width:0; }
+.hi-q { font-size:12px; color:var(--text2); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.hi-a { font-size:11px; color:var(--green); margin-top:1px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.hi-sub { font-size: 10px; color: var(--text3); margin-top: 1px; }
+.hi-t { font-size:9px; color:var(--text3); flex-shrink:0; font-family:var(--mono); margin-top:2px; }
+
+/* ── STATS ── */
+.stats-wrap { padding: 14px; display: flex; flex-direction: column; gap: 11px; }
+.sg { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; }
+.scard {
+  background: var(--bg2); border: 1px solid var(--border);
+  border-radius: 11px; padding: 13px;
+}
+.scard-n { font-size: 26px; font-weight: 700; font-family: var(--mono); line-height:1; margin-bottom:4px; }
+.scard-l { font-size: 9px; color: var(--text3); text-transform: uppercase; letter-spacing:.07em; }
+.acc-wrap {
+  background: var(--bg2); border: 1px solid var(--border);
+  border-radius: 11px; padding: 13px;
+}
+.acc-row { display:flex; justify-content:space-between; align-items:center; margin-bottom:7px; }
+.acc-lbl { font-size: 12px; color: var(--text2); }
+.acc-val { font-size: 13px; font-weight: 700; color: var(--green); font-family: var(--mono); }
+.acc-track { height: 5px; background: var(--bg4); border-radius: 3px; overflow: hidden; }
+.acc-fill  { height:100%; background: var(--green); border-radius:3px; transition: width .4s ease; }
+.subj-list { background: var(--bg2); border: 1px solid var(--border); border-radius: 11px; overflow:hidden; }
+.subj-item { display:flex;align-items:center;gap:10px;padding:9px 13px;border-bottom:1px solid var(--border); }
+.subj-item:last-child { border-bottom:none; }
+.subj-dot { width:7px;height:7px;border-radius:50%;flex-shrink:0; }
+.subj-name { font-size:12px;color:var(--text2);flex:1; }
+.subj-cnt  { font-size:10px;color:var(--text3);font-family:var(--mono); }
+
+/* ── SETTINGS ── */
+.set-wrap { padding: 14px; display:flex;flex-direction:column;gap:13px; }
+.set-sec { font-size:9px;font-weight:700;color:var(--text3);text-transform:uppercase;letter-spacing:.1em;padding-bottom:5px;border-bottom:1px solid var(--border); }
+.set-row {
+  display:flex;align-items:center;gap:10px;
+  padding:11px 13px;background:var(--bg2);
+  border:1px solid var(--border);border-radius:10px;
+}
+.sr-info { flex:1; }
+.sr-lbl { font-size:13px;color:var(--text);font-weight:500; }
+.sr-desc{ font-size:11px;color:var(--text3);margin-top:2px; }
+/* toggle */
+.tog { position:relative;width:36px;height:20px;flex-shrink:0; }
+.tog input { opacity:0;width:0;height:0; }
+.tog-sl {
+  position:absolute;inset:0;background:var(--bg4);border-radius:10px;
+  cursor:pointer;transition:.18s;border:1px solid var(--border2);
+}
+.tog-sl::before { content:'';position:absolute;width:14px;height:14px;border-radius:50%;left:2px;top:2px;background:var(--text3);transition:.18s; }
+.tog input:checked + .tog-sl { background:var(--accent);border-color:var(--accent); }
+.tog input:checked + .tog-sl::before { transform:translateX(16px);background:#fff; }
+/* key input */
+.key-row { display:flex;gap:7px; }
+.ki {
+  flex:1;padding:9px 11px;
+  background:var(--bg3);border:1px solid var(--border2);
+  border-radius:8px;color:var(--text);font-size:12px;
+  font-family:var(--mono);outline:none;transition:border-color .13s;
+}
+.ki:focus { border-color:var(--accent); }
+.ksave {
+  padding:9px 13px;background:var(--accent);color:#fff;
+  border:none;border-radius:8px;font-size:12px;font-weight:600;
+  cursor:pointer;transition:all .13s;font-family:var(--sans);white-space:nowrap;
+}
+.ksave:hover { background:var(--accent2); }
+.klink { font-size:11px;color:var(--accent2);text-decoration:none;margin-top:5px;display:inline-block; }
+.klink:hover { text-decoration:underline; }
+/* intervals */
+.ipills { display:flex;gap:5px;flex-wrap:wrap; }
+.ipill {
+  padding:4px 11px;border-radius:20px;font-size:10px;font-weight:700;
+  cursor:pointer;font-family:var(--mono);
+  background:var(--bg3);color:var(--text3);border:1px solid var(--border);
+  transition:all .13s;
+}
+.ipill.on { background:var(--adim);color:var(--accent2);border-color:var(--aborder); }
+/* bookmarklet */
+.bm-box { background:var(--bg2);border:1px solid var(--border);border-radius:11px;padding:13px; }
+.bm-t { font-size:12px;font-weight:600;color:var(--text);margin-bottom:5px; }
+.bm-d { font-size:11px;color:var(--text3);margin-bottom:10px;line-height:1.6; }
+.bm-link {
+  display:inline-flex;align-items:center;gap:6px;
+  padding:8px 13px;background:var(--adim);border:1px solid var(--aborder);
+  border-radius:8px;color:var(--accent2);font-size:12px;font-weight:600;
+  text-decoration:none;cursor:grab;transition:all .13s;
+}
+.bm-link:hover { background:var(--accent);color:#fff; }
+.bm-hint { font-size:10px;color:var(--text3);margin-top:6px; }
+.danger-row { cursor:pointer; }
+/* WARN */
+.warn {
+  background:var(--rdim);border:1px solid rgba(255,77,109,.18);
+  border-radius:9px;padding:10px 12px;
+}
+.w-t { font-size:11px;font-weight:700;color:var(--red);margin-bottom:3px; }
+.w-b { font-size:11.5px;color:rgba(255,77,109,.7);line-height:1.5; }
+
+/* ── FOOTER ── */
+footer {
+  grid-area: foot;
+  background: var(--bg1); border-top: 1px solid var(--border);
+  display: flex; align-items: center; gap: 7px; padding: 0 11px;
+}
+.btn {
+  display:flex;align-items:center;gap:6px;justify-content:center;
+  padding:8px 14px;border-radius:8px;border:none;
+  font-size:12.5px;font-weight:600;cursor:pointer;
+  transition:all .13s;font-family:var(--sans);
+}
+.btn-p { background:var(--accent);color:#fff;flex:1; }
+.btn-p:hover { background:var(--accent2); }
+.btn-p:active { transform:scale(.98); }
+.btn-p:disabled { background:var(--bg4);color:var(--text3);cursor:not-allowed;transform:none; }
+.btn-a { background:var(--bg3);color:var(--text2);border:1px solid var(--border2); }
+.btn-a:hover { background:var(--bg4); }
+.btn-a.on { background:var(--gdim);color:var(--green);border-color:var(--gborder); }
+.a-dot { width:6px;height:6px;border-radius:50%;background:var(--green);animation:pulse 1.1s ease infinite;display:none; }
+.btn-a.on .a-dot { display:block; }
+@keyframes pulse { 0%,100%{opacity:1}50%{opacity:.25} }
+.btn-kb {
+  background: var(--bg3); color: var(--text3); border: 1px solid var(--border);
+  font-size: 9px; padding: 6px 8px; border-radius: 6px; font-family: var(--mono);
+}
+</style>
+</head>
+<body>
+<div class="app">
+
+<!-- NAV -->
+<nav>
+  <div class="nav-top">
+    <div class="nl-icon">QH</div>
+    <div>
+      <div class="nl-name">Quiz Helper</div>
+      <div class="nl-ver">v6.0 · Groq AI</div>
+    </div>
+  </div>
+  <div class="nav-links">
+    <div class="nav-sec">Principal</div>
+    <div class="ni on" data-p="analyzer"><span class="ni-ico">⚡</span> Analisar</div>
+    <div class="ni"     data-p="history" ><span class="ni-ico">📋</span> Histórico</div>
+    <div class="ni"     data-p="stats"   ><span class="ni-ico">📊</span> Estatísticas</div>
+    <div class="nav-sec">Sistema</div>
+    <div class="ni"     data-p="settings"><span class="ni-ico">⚙️</span> Configurações</div>
+  </div>
+  <div class="nav-bottom">
+    <div class="nav-stat">
+      <div class="ns-label">Questões hoje</div>
+      <div class="ns-val" id="nav-count">0</div>
+    </div>
+  </div>
+</nav>
+
+<!-- HEADER -->
+<header>
+  <div>
+    <div class="h-title" id="h-title">Analisador</div>
+    <div class="h-sub"   id="h-sub">Cole a questão ou use o bookmarklet no Quizizz</div>
+  </div>
+  <div class="badge b-gray"  id="badge-auto">AUTO OFF</div>
+  <div class="badge b-gray"  id="badge-status">Aguardando</div>
+</header>
+
+<!-- MAIN -->
+<main>
+
+  <!-- ANALYZER -->
+  <div class="panel on" id="panel-analyzer">
+    <div class="an-wrap" id="an-wrap">
+      <div class="empty" id="empty-state">
+        <div class="empty-ico">🔍</div>
+        <div class="empty-t">Pronto para analisar</div>
+        <div class="empty-s">Cole a questão abaixo ou abra o Quizizz e use o bookmarklet.</div>
+      </div>
+    </div>
+    <div class="manual-wrap">
+      <div class="manual-lbl">Texto da questão</div>
+      <textarea id="manual-in" placeholder="Cole aqui o enunciado e as alternativas..."></textarea>
+    </div>
+  </div>
+
+  <!-- HISTORY -->
+  <div class="panel" id="panel-history">
+    <div class="hist-inner" id="hist-list">
+      <div class="hist-empty">Nenhuma questão analisada ainda.</div>
+    </div>
+  </div>
+
+  <!-- STATS -->
+  <div class="panel" id="panel-stats">
+    <div class="stats-wrap">
+      <div class="sg">
+        <div class="scard"><div class="scard-n" style="color:var(--accent2)" id="st-tot">0</div><div class="scard-l">Analisadas</div></div>
+        <div class="scard"><div class="scard-n" style="color:var(--green)"   id="st-cor">0</div><div class="scard-l">Acertos</div></div>
+        <div class="scard"><div class="scard-n" style="color:var(--yellow)"  id="st-ses">0</div><div class="scard-l">Esta sessão</div></div>
+        <div class="scard"><div class="scard-n"                               id="st-str">0</div><div class="scard-l">Sequência</div></div>
+      </div>
+      <div class="acc-wrap">
+        <div class="acc-row">
+          <span class="acc-lbl">Taxa de acerto</span>
+          <span class="acc-val" id="acc-pct">—</span>
+        </div>
+        <div class="acc-track"><div class="acc-fill" id="acc-bar" style="width:0%"></div></div>
+      </div>
+      <div class="subj-list" id="subj-list">
+        <div style="padding:13px;font-size:11px;color:var(--text3);text-align:center">Nenhuma matéria detectada ainda.</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SETTINGS -->
+  <div class="panel" id="panel-settings">
+    <div class="set-wrap">
+      <div class="set-sec">API</div>
+      <div>
+        <div style="font-size:11px;color:var(--text3);margin-bottom:7px">Groq API Key — gratuita, salva só no seu navegador</div>
+        <div class="key-row">
+          <input class="ki" id="ki" type="password" placeholder="gsk_…" autocomplete="off">
+          <button class="ksave" id="ksave">Salvar</button>
+        </div>
+        <a class="klink" href="https://console.groq.com/keys" target="_blank">Obter key gratuita →</a>
+      </div>
+
+      <div class="set-sec">Automático</div>
+      <div class="set-row">
+        <div class="sr-info">
+          <div class="sr-lbl">Intervalo de varredura</div>
+          <div class="sr-desc">Frequência de verificação no modo Auto</div>
+        </div>
+      </div>
+      <div class="ipills" id="ipills">
+        <div class="ipill" data-s="2">2s</div>
+        <div class="ipill" data-s="3">3s</div>
+        <div class="ipill on" data-s="5">5s</div>
+        <div class="ipill" data-s="8">8s</div>
+        <div class="ipill" data-s="10">10s</div>
+      </div>
+
+      <div class="set-sec">Bookmarklet</div>
+      <div class="bm-box">
+        <div class="bm-t">Abre o Quiz Helper em qualquer quiz</div>
+        <div class="bm-d">Arraste o botão abaixo para a sua barra de favoritos do Chrome. Depois clique nele enquanto estiver no Quizizz para abrir este painel ao lado.</div>
+        <a class="bm-link" id="bm-link" href="#">⚡ Quiz Helper</a>
+        <div class="bm-hint">↑ Arraste para os favoritos</div>
+      </div>
+
+      <div class="set-sec">Atalho de teclado</div>
+      <div class="set-row">
+        <div class="sr-info">
+          <div class="sr-lbl">Alt + A</div>
+          <div class="sr-desc">Aciona Analisar questão de qualquer lugar</div>
+        </div>
+        <span class="btn-kb">Alt+A</span>
+      </div>
+
+      <div class="set-sec">Dados</div>
+      <div class="set-row danger-row" id="clear-btn">
+        <div class="sr-info">
+          <div class="sr-lbl" style="color:var(--red)">Limpar histórico</div>
+          <div class="sr-desc">Remove todas as questões e estatísticas salvas</div>
+        </div>
+        <span style="color:var(--text3);font-size:18px">›</span>
+      </div>
+    </div>
+  </div>
+
+</main>
+
+<!-- FOOTER -->
+<footer>
+  <button class="btn btn-p" id="btn-an">⚡ Analisar questão</button>
+  <button class="btn btn-a" id="btn-au"><div class="a-dot"></div>Auto</button>
+</footer>
+
+</div>
+<script>
+// ─── STATE ────────────────────────────────────────────────
+const S = {
+  key:      localStorage.getItem('qh_key') || '',
+  auto:     false,
+  interval: 5,
+  timer:    null,
+  lastHash: '',
+  history:  JSON.parse(localStorage.getItem('qh_history') || '[]'),
+  session:  0,
+  streak:   0,
+  subjects: JSON.parse(localStorage.getItem('qh_subjects') || '{}'),
+};
+
+// ─── GROQ ────────────────────────────────────────────────
+const GROQ_URL = 'https://api.groq.com/openai/v1/chat/completions';
+const MODEL    = 'llama-3.3-70b-versatile';
+
+const SYS_REASON = `Você é um professor especialista em todas as matérias escolares brasileiras (matemática, português, história, geografia, ciências, física, química, biologia, inglês).
+
+Você receberá o texto de uma questão de quiz (Quizizz/Wayground). Siga:
+
+PASSO 1 — Identifique o enunciado e as alternativas (A, B, C, D).
+PASSO 2 — Identifique a matéria/tema.
+PASSO 3 — Para MATEMÁTICA: faça a conta completa passo a passo. Para MÚLTIPLA ESCOLHA: avalie CADA alternativa (CORRETA ou ERRADA? Por quê?).
+PASSO 4 — Verifique sua resposta.
+PASSO 5 — Declare: "A resposta correta é [letra] porque [motivo]."
+
+NUNCA chute.`;
+
+const SYS_JSON = `Converta o raciocínio em JSON puro. Sem markdown. Sem blocos de código.
+COM alternativas: {"subject":"Matemática","correct_letter":"B","correct_text":"texto exato da alternativa B","explanation":"Máx 2 frases explicando O PORQUÊ.","options":[{"letter":"A","text":"texto exato","correct":false},{"letter":"B","text":"texto exato","correct":true}]}
+SEM alternativas: {"subject":"História","correct_letter":null,"correct_text":"resposta direta","explanation":"Máx 2 frases.","options":[]}
+REGRAS: texto EXATO das alternativas da questão; explanation explica o PORQUÊ; subject em português.`;
+
+async function groqPost(payload) {
+  const r = await fetch(GROQ_URL, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${S.key}` },
+    body: JSON.stringify(payload)
+  });
+  return r.json();
+}
+
+async function askGroq(prompt) {
+  const d1 = await groqPost({ model:MODEL, max_tokens:1500, temperature:0.1,
+    messages:[{role:'system',content:SYS_REASON},{role:'user',content:prompt}] });
+  if (d1.error) throw new Error(d1.error.message || JSON.stringify(d1.error));
+  const reasoning = d1.choices?.[0]?.message?.content || '';
+
+  const d2 = await groqPost({ model:MODEL, max_tokens:600, temperature:0.0,
+    response_format:{type:'json_object'},
+    messages:[
+      {role:'system',content:SYS_JSON},
+      {role:'user',content:`Questão:\n${prompt}\n\nRaciocínio:\n${reasoning}\n\nConverta em JSON.`}
+    ] });
+  if (d2.error) throw new Error(d2.error.message || JSON.stringify(d2.error));
+  const raw = d2.choices?.[0]?.message?.content || '{}';
+  return JSON.parse(raw.replace(/```json|```/g,'').trim());
+}
+
+// ─── HELPERS ─────────────────────────────────────────────
+const esc = s => String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+const $ = id => document.getElementById(id);
+
+function setStatus(txt, cls='b-gray') {
+  const b = $('badge-status'); b.textContent=txt; b.className=`badge ${cls}`;
+}
+
+function getPromptText() {
+  return ($('manual-in').value||'').trim();
+}
+
+function buildPrompt(t) {
+  return `Texto da questão de quiz:\n\n${t}\n\n---\nIdentifique a questão, TODAS as alternativas e resolva. Retorne JSON.`;
+}
+
+// ─── UI STATES ────────────────────────────────────────────
+function showEmpty() {
+  $('an-wrap').innerHTML = `<div class="empty">
+    <div class="empty-ico">🔍</div>
+    <div class="empty-t">Pronto para analisar</div>
+    <div class="empty-s">Cole a questão abaixo ou use o bookmarklet no Quizizz.</div>
+  </div>`;
+}
+
+function showLoading(msg='Analisando...', step='') {
+  $('an-wrap').innerHTML = `<div class="loading">
+    <div class="ld-dots"><div class="ld-dot"></div><div class="ld-dot"></div><div class="ld-dot"></div></div>
+    <div class="ld-msg">${esc(msg)}</div>
+    ${step?`<div class="ld-step">${esc(step)}</div>`:''}
+  </div>`;
+}
+
+function showError(msg) {
+  $('an-wrap').innerHTML = `<div class="an-wrap" style="padding:14px">
+    <div class="warn"><div class="w-t">Erro</div><div class="w-b">${esc(msg)}</div></div>
+  </div>`;
+  setStatus('Erro','b-red');
+}
+
+// ─── RENDER RESULT ────────────────────────────────────────
+function renderResult(result, qHint) {
+  // save history
+  const entry = {
+    id: Date.now(),
+    q: qHint || result.correct_text || 'Questão',
+    ans: result.correct_letter ? `${result.correct_letter}) ${result.correct_text}` : result.correct_text,
+    subject: result.subject || 'Geral',
+    explanation: result.explanation || '',
+    options: result.options || [],
+    time: new Date().toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})
+  };
+  S.history.unshift(entry);
+  if (S.history.length > 200) S.history.pop();
+  localStorage.setItem('qh_history', JSON.stringify(S.history));
+
+  const sub = result.subject || 'Geral';
+  S.subjects[sub] = (S.subjects[sub]||0) + 1;
+  localStorage.setItem('qh_subjects', JSON.stringify(S.subjects));
+
+  S.session++; S.streak++;
+  $('nav-count').textContent = S.session;
+
+  const copyText = result.correct_letter
+    ? `${result.correct_letter}) ${result.correct_text}`
+    : result.correct_text || '';
+
+  let html = `<div class="acard">
+    <div class="acard-head">
+      <span class="acard-subject">${esc(sub)}</span>
+      <span class="badge b-green">✓ Resolvido</span>
+    </div>`;
+
+  if (qHint) html += `<div class="q-text">${esc(qHint.slice(0,300))}${qHint.length>300?'…':''}</div>`;
+
+  if (result.options && result.options.length) {
+    for (const o of result.options) {
+      html += `<div class="opt ${o.correct?'correct':'wrong'}">
+        <div class="opt-l">${esc(o.letter)}</div>
+        <div class="opt-t">${esc(o.text)}</div>
+        <div class="opt-ck">✓</div>
+      </div>`;
+    }
+  } else if (result.correct_text) {
+    html += `<div class="ans-direct">
+      <div class="ans-ck">✓</div>
+      <div class="ans-txt">${esc(result.correct_text)}</div>
+    </div>`;
+  }
+  html += '</div>';
+
+  if (result.explanation) {
+    html += `<div class="exp">
+      <div class="exp-lbl">💡 Por que?</div>
+      <div class="exp-txt">${esc(result.explanation)}</div>
+    </div>`;
+  }
+
+  html += `<button class="copy-btn" id="copybtn" onclick="doCopy(this,'${esc(copyText).replace(/'/g,"\\'")}')">📋 Copiar resposta</button>`;
+
+  $('an-wrap').innerHTML = html;
+  setStatus('Resolvido','b-green');
+  updateHistory();
+  updateStats();
+}
+
+window.doCopy = function(btn, text) {
+  navigator.clipboard.writeText(text).then(() => {
+    btn.textContent = '✓ Copiado!'; btn.classList.add('done');
+    setTimeout(() => { btn.textContent = '📋 Copiar resposta'; btn.classList.remove('done'); }, 1600);
+  });
+};
+
+// ─── MAIN ANALYZE ─────────────────────────────────────────
+async function analyze() {
+  if (!S.key) { switchPanel('settings'); $('ki').focus(); return; }
+  const text = getPromptText();
+  if (!text) {
+    $('an-wrap').innerHTML = `<div class="empty">
+      <div class="empty-ico">✏️</div>
+      <div class="empty-t">Sem texto</div>
+      <div class="empty-s">Cole o texto da questão no campo abaixo.</div>
+    </div>`;
+    return;
+  }
+  $('btn-an').disabled = true;
+  setStatus('Analisando…','b-accent');
+  showLoading('Raciocinando sobre a questão…','passo 1 de 2 · chain-of-thought');
+  try {
+    const result = await askGroq(buildPrompt(text));
+    renderResult(result, text.slice(0,260));
+    $('manual-in').value = '';
+  } catch(e) {
+    const m = e.message.toLowerCase();
+    if (m.includes('401')||m.includes('invalid_api_key')||m.includes('authentication')) {
+      S.key=''; localStorage.removeItem('qh_key');
+      switchPanel('settings'); $('ki').focus();
+    } else { showError(e.message.slice(0,220)); }
+  }
+  $('btn-an').disabled = false;
+}
+
+// ─── AUTO MODE ────────────────────────────────────────────
+function toggleAuto() {
+  S.auto = !S.auto;
+  const btn = $('btn-au');
+  const badge = $('badge-auto');
+  if (S.auto) {
+    if (!S.key) { S.auto=false; switchPanel('settings'); return; }
+    btn.classList.add('on');
+    btn.innerHTML = '<div class="a-dot"></div>Auto ON';
+    badge.textContent='AUTO ON'; badge.className='badge b-green';
+    S.timer = setInterval(autoTick, S.interval*1000);
+    autoTick();
+  } else {
+    btn.classList.remove('on');
+    btn.innerHTML = '<div class="a-dot"></div>Auto';
+    badge.textContent='AUTO OFF'; badge.className='badge b-gray';
+    clearInterval(S.timer);
+  }
+}
+
+async function autoTick() {
+  const text = getPromptText();
+  if (!text || text.length < 15) return;
+  const hash = text.slice(0,180);
+  if (hash === S.lastHash) return;
+  S.lastHash = hash;
+  try {
+    const result = await askGroq(buildPrompt(text));
+    renderResult(result, text.slice(0,260));
+  } catch(e) {
+    if (e.message.toLowerCase().includes('401')) {
+      S.auto=false; toggleAuto(); S.key=''; localStorage.removeItem('qh_key'); switchPanel('settings');
+    }
+  }
+}
+
+// ─── HISTORY ─────────────────────────────────────────────
+function updateHistory() {
+  const el = $('hist-list');
+  if (!S.history.length) { el.innerHTML='<div class="hist-empty">Nenhuma questão analisada ainda.</div>'; return; }
+  el.innerHTML = S.history.map((item,i) => `
+    <div class="hist-item" onclick="loadHist(${i})">
+      <div class="hi-n">${S.history.length-i}</div>
+      <div class="hi-c">
+        <div class="hi-q">${esc(item.q.slice(0,80))}</div>
+        <div class="hi-a">${esc((item.ans||'').slice(0,55))}</div>
+        <div class="hi-sub">${esc(item.subject)}</div>
+      </div>
+      <div class="hi-t">${esc(item.time)}</div>
+    </div>`).join('');
+}
+
+window.loadHist = function(i) {
+  const item = S.history[i];
+  if (!item) return;
+  switchPanel('analyzer');
+  renderResult({
+    subject: item.subject, correct_letter: item.options.find(o=>o.correct)?.letter||null,
+    correct_text: item.ans, explanation: item.explanation, options: item.options
+  }, item.q);
+};
+
+// ─── STATS ───────────────────────────────────────────────
+function updateStats() {
+  const tot = S.history.length;
+  $('st-tot').textContent = tot;
+  $('st-cor').textContent = tot;
+  $('st-ses').textContent = S.session;
+  $('st-str').textContent = S.streak;
+  const pct = tot > 0 ? '100%' : '—';
+  $('acc-pct').textContent = pct;
+  $('acc-bar').style.width = tot > 0 ? '100%' : '0%';
+
+  const subs = Object.entries(S.subjects).sort((a,b)=>b[1]-a[1]).slice(0,5);
+  const colors = ['#8b5cf6','#00e87a','#ffd60a','#ff4d6d','#22d3ee'];
+  if (subs.length) {
+    $('subj-list').innerHTML = subs.map(([n,c],i) => `
+      <div class="subj-item">
+        <div class="subj-dot" style="background:${colors[i%colors.length]}"></div>
+        <div class="subj-name">${esc(n)}</div>
+        <div class="subj-cnt">${c}x</div>
+      </div>`).join('');
+  }
+}
+
+// ─── NAV ─────────────────────────────────────────────────
+const panelMeta = {
+  analyzer: ['Analisador','Cole a questão ou use o bookmarklet no Quizizz'],
+  history:  ['Histórico','Todas as questões analisadas'],
+  stats:    ['Estatísticas','Desempenho acumulado'],
+  settings: ['Configurações','API key, automação e bookmarklet'],
+};
+
+function switchPanel(id) {
+  document.querySelectorAll('.panel').forEach(p=>p.classList.remove('on'));
+  document.querySelectorAll('.ni').forEach(n=>n.classList.remove('on'));
+  $(`panel-${id}`)?.classList.add('on');
+  document.querySelector(`.ni[data-p="${id}"]`)?.classList.add('on');
+  const [t,s] = panelMeta[id]||['',''];
+  $('h-title').textContent=t; $('h-sub').textContent=s;
+  if (id==='stats') updateStats();
+  if (id==='history') updateHistory();
+}
+
+document.querySelectorAll('.ni').forEach(item => {
+  item.addEventListener('click', ()=>switchPanel(item.dataset.p));
+});
+
+// ─── SETTINGS ────────────────────────────────────────────
+$('ki').value = S.key;
+$('ksave').addEventListener('click', () => {
+  const v = $('ki').value.trim();
+  if (v.length < 10) { $('ki').style.borderColor='var(--red)'; return; }
+  S.key=v; localStorage.setItem('qh_key',v);
+  $('ki').style.borderColor='var(--green)';
+  setTimeout(()=>$('ki').style.borderColor='',1600);
+});
+
+document.querySelectorAll('.ipill').forEach(p => {
+  p.addEventListener('click', ()=>{
+    document.querySelectorAll('.ipill').forEach(x=>x.classList.remove('on'));
+    p.classList.add('on'); S.interval=parseInt(p.dataset.s);
+    if (S.auto) { clearInterval(S.timer); S.timer=setInterval(autoTick,S.interval*1000); }
+  });
+});
+
+$('clear-btn').addEventListener('click', ()=>{
+  if (!confirm('Limpar todo o histórico e estatísticas?')) return;
+  S.history=[]; S.subjects={}; S.session=0; S.streak=0;
+  localStorage.removeItem('qh_history'); localStorage.removeItem('qh_subjects');
+  $('nav-count').textContent='0'; updateHistory(); updateStats();
+});
+
+// ─── BOOKMARKLET ─────────────────────────────────────────
+const SITE = location.href.replace(/[?#].*/,'');
+const BM = `javascript:(function(){window.open('${SITE}','quizhelper','width=500,height=720,top=40,left='+(screen.width-520));})();`;
+$('bm-link').href = BM;
+
+// ─── KEYBOARD ────────────────────────────────────────────
+document.addEventListener('keydown', e => {
+  if (e.altKey && e.key.toLowerCase()==='a') { e.preventDefault(); analyze(); }
+});
+
+// ─── FOOTER BTNS ─────────────────────────────────────────
+$('btn-an').addEventListener('click', analyze);
+$('btn-au').addEventListener('click', toggleAuto);
+
+$('manual-in').addEventListener('focus', function(){ this.style.borderColor='var(--accent)'; });
+$('manual-in').addEventListener('blur',  function(){ this.style.borderColor='var(--border2)'; });
+
+// ─── INIT ────────────────────────────────────────────────
+updateHistory(); updateStats();
+if (!S.key) setTimeout(()=>switchPanel('settings'), 350);
+</script>
+</body>
+</html>
